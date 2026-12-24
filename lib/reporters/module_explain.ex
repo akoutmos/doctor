@@ -34,7 +34,7 @@ defmodule Doctor.Reporters.ModuleExplain do
       Enum.reduce(user_defined_functions, 13, fn {function, _arity, _impl}, acc ->
         length =
           function
-          |> Atom.to_string()
+          |> function_name_to_string()
           |> String.length()
 
         if length > acc, do: length, else: acc
@@ -49,7 +49,7 @@ defmodule Doctor.Reporters.ModuleExplain do
     Enum.each(user_defined_functions, fn {function, arity, impl} ->
       function_name =
         function
-        |> Atom.to_string()
+        |> function_name_to_string()
         |> Kernel.<>("/#{arity}")
         |> OutputUtils.gen_fixed_width_string(max_length)
 
@@ -89,7 +89,7 @@ defmodule Doctor.Reporters.ModuleExplain do
   end
 
   defp valid_struct_spec?(module_report, config) do
-    (config.struct_type_spec_required and module_report.has_struct_type_spec == :not_struct) or
+    not config.struct_type_spec_required or module_report.has_struct_type_spec == :not_struct or
       module_report.has_struct_type_spec
   end
 
@@ -188,6 +188,10 @@ defmodule Doctor.Reporters.ModuleExplain do
       )
     end
   end
+
+  # Functions defined with `def unquote(name)(...)` have their name as AST
+  defp function_name_to_string(function) when is_atom(function), do: Atom.to_string(function)
+  defp function_name_to_string(function), do: Macro.to_string(function)
 
   defp generate_header(function_name_length) do
     output_line =
